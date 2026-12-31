@@ -77,3 +77,4 @@ dd{color:var(--tox);text-align:right}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card img{width:36px;flex:none;image-rendering:pixelated}
 .card:disabled{opacity:.5;cursor:default;transform:none}
+h3{font-size:13px;color:var(--tox);margin-bottom:-8px}
