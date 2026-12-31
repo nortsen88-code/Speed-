@@ -43,6 +43,7 @@
     const g = main.game, c = e.code;
     if (!g) return;
     if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) setPaused(!paused); return; }
+    if (c === 'KeyB' && !e.repeat) { if (g.state === 'running') setPaused(true); if (g.state === 'paused') CS.ui.build(g); return; }
     if (g.state === 'levelup') {
       const m = /^(?:Digit|Numpad)([123])$/.exec(c);
       if (m && !e.repeat) g.choose(m[1] - 1);
@@ -75,6 +76,7 @@
     else if (act === 'pause') setPaused(true);
     else if (act === 'resume') setPaused(false);
     else if (act === 'pick') { if (performance.now() - CS.ui.openedAt > 350) main.game.choose(Number(arg)); }
+    else if (act === 'build') CS.ui.build(main.game);
     else if (act === 'records') CS.ui.records();
     else if (act === 'settings') CS.ui.settings();
     else if (act === 'back') { if (paused) CS.ui.pause(main.game); else { main.game = null; CS.ui.menu(); } }

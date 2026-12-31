@@ -91,7 +91,7 @@
       const cards = g.choice.choices.map((u, i) => {
         const r = CS.RARITY[u.rarity], rank = (g.player.upgrades[u.id] || 0) + 1;
         return '<button class="card" data-act="pick:' + i + '" style="--rar:' + r.color + '">' + icon(u.tag) + '<span><strong>' + u.name + '</strong>' +
-          '<small>' + r.name + ', rank ' + rank + ' of ' + u.max + (CS.completesSynergy(g.player, u.id) ? '. Completes ' + CS.completesSynergy(g.player, u.id).name : '') + '</small><span>' + u.desc + '</span><em>' + u.flavor + '</em></span></button>';
+          '<small>' + r.name + ', rank ' + rank + ' of ' + u.max + (CS.completesSynergy(g.player, u.id) ? '. Completes ' + CS.completesSynergy(g.player, u.id).name : '') + (CS.evolves(g.player, u.id) ? '. Evolves your weapon' : '') + '</small><span>' + u.desc + '</span><em>' + u.flavor + '</em></span></button>';
       }).join('');
       open(g.choice.chest ? 'Confidential memo' : 'Promoted to level ' + g.player.level, '<div class="cards">' + cards + '</div>' + btn('pick:-1', 'Skip and heal 15%', 'quiet'), 'wide');
     },
@@ -99,8 +99,24 @@
     pause(g) {
       const owned = Object.entries(g.player.upgrades).map(([id, n]) => CS.upgradeById(id).name + (n > 1 ? ' x' + n : '')).join(', ');
       open('Unapproved break', '<p>The game is paused. Your debt is not.</p><p class="mute">Upgrades: ' + (owned || 'none yet') + '</p><p class="mute">Synergies: ' + (CS.synergies.filter(y => g.player.synergies[y.id]).map(y => y.name).join(', ') || 'none yet') + '</p>' +
-        btn('resume', 'Resume', 'primary big') + '<div class="row">' + btn('start', 'Restart') + btn('settings', 'Settings') + btn('menu', 'Quit', 'danger') + '</div>');
+        btn('resume', 'Resume', 'primary big') + btn('build', 'Inspect build') + '<div class="row">' + btn('start', 'Restart') + btn('settings', 'Settings') + btn('menu', 'Quit', 'danger') + '</div>');
       focusMain();
+    },
+
+    build(g) {
+      const p = g.player, s = p.stats, a = CS.archetype(p), pc = v => Math.round(v * 100) + '%';
+      const list = x => '<p class="mute">' + (x.join('<br>') || 'None yet') + '</p>';
+      const weapons = p.weapons.map(w => { const d = CS.combat.WEAPONS[w.id], e = d.evo;
+        return d.name + ': ' + d.desc + (e ? '<br>Evolves into ' + CS.combat.WEAPONS[e.to].name + ' with ' + Object.entries(e.need).map(([k, n]) => CS.upgradeById(k).name + ' ' + (p.upgrades[k] || 0) + '/' + n).join(', ') : ''); });
+      const known = CS.synergies.filter(y => CS.storage.data.stats.synergies[y.id]).map(y => y.name);
+      const dmg = Object.entries(g.run.damageBy).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => [x[0], Math.round(x[1])]);
+      open('Build file', '<p><b>' + p.char.name + '</b><br>' + p.char.passive + '</p><p><b>' + a.name + '</b><br>' + a.tip + '</p>' +
+        '<h3>Weapon</h3>' + list(weapons) + '<h3>Upgrades</h3>' + list(Object.entries(p.upgrades).map(([id, n]) => CS.upgradeById(id).name + ' x' + n)) +
+        '<h3>Active synergies</h3>' + list(CS.synergies.filter(y => p.synergies[y.id]).map(y => y.name + ': ' + y.desc)) +
+        '<h3>Discovered, ' + known.length + ' of ' + CS.synergies.length + '</h3>' + list(known) +
+        '<h3>Combat</h3>' + table([['Max HP', Math.round(s.maxHp)], ['Damage', pc(s.damage)], ['Attack speed', pc(s.atkSpeed)], ['Critical chance', pc(Math.min(1, s.crit))], ['Critical multiplier', 'x' + s.critMult.toFixed(2)],
+          ['Area', pc(s.area)], ['Armor', pc(s.armor)], ['Dodge', pc(s.dodge)], ['Move speed', Math.round(s.speed)], ['Dash recharge', s.dashCd.toFixed(2) + 's']]) +
+        (dmg.length ? '<h3>Damage by source</h3>' + table(dmg) : '') + btn('back', 'Back', 'primary'));
     },
 
     showEnd(g) {

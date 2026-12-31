@@ -140,6 +140,7 @@
       g.shake(5); g.glitch = 0.18;
       g.text(this.x, this.y - 16, '-' + dealt, '#ff3b5c');
       CS.sfx('hurt');
+      if (CS.onHurt) CS.onHurt(g);
       if (this.hp <= 0) {
         if (s.revive > this.used.revive) {
           this.used.revive++;

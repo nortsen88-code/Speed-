@@ -22,7 +22,7 @@
       apply: s => { s.maxHp -= 10; },
       onKill: (g, e) => {
         g.hired = (g.hired || 0) + 1;
-        if (g.hired % 12 === 0) { CS.enemies.make(g, 'intern', e.x, e.y).ally = 8; g.text(e.x, e.y - 14, 'REHIRED', '#7dff5a'); }
+        if (g.hired % 12 === 0) { CS.enemies.make(g, 'intern', e.x, e.y).ally = g.player.synergies.rehire ? 16 : 8; g.text(e.x, e.y - 14, 'REHIRED', '#7dff5a'); }
       } },
     { id: 'inspector', name: 'Safety Inspector', sprite: 'inspector', weapon: 'citation',
       blurb: 'Chaining citations. Quick, hits lighter.', passive: 'Surprise Visit: dashing stuns nearby enemies.',
