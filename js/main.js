@@ -17,7 +17,7 @@
 
   function start() {
     CS.ui.reset(); keys.clear(); mouse = null; paused = false;
-    main.game = new CS.Game();
+    main.game = new CS.Game({ char: CS.storage.data.last.char });
   }
   function setPaused(v) {
     const g = main.game;
@@ -69,13 +69,15 @@
     const [act, arg] = b.dataset.act.split(':');
     b.blur();
     if (act === 'start') start();
+    else if (act === 'chars') CS.ui.characters();
+    else if (act === 'char') { CS.storage.data.last.char = arg; CS.storage.save(); start(); }
     else if (act === 'menu') { main.game = null; paused = false; CS.ui.menu(); }
     else if (act === 'pause') setPaused(true);
     else if (act === 'resume') setPaused(false);
     else if (act === 'pick') { if (performance.now() - CS.ui.openedAt > 350) main.game.choose(Number(arg)); }
     else if (act === 'records') CS.ui.records();
     else if (act === 'settings') CS.ui.settings();
-    else if (act === 'back') { if (paused) CS.ui.pause(main.game); else CS.ui.menu(); }
+    else if (act === 'back') { if (paused) CS.ui.pause(main.game); else { main.game = null; CS.ui.menu(); } }
     else if (act === 'set') {
       const o = CS.storage.data.settings;
       o[arg] = !o[arg]; CS.storage.save(); applySettings(); CS.ui.settings();

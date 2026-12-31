@@ -43,11 +43,20 @@
       open('LUNG.OS terminal',
         '<h1>' + pix('CANCER', '#e8ece6') + pix('SPEEDRUN', '#8dff3f') + '</h1>' +
         '<p>Lung Inc. welcomes its newest unpaid asset. Your onboarding is a fight for your life.</p>' +
-        btn('start', 'Start shift', 'primary big') +
+        btn('chars', 'Start shift', 'primary big') +
         '<div class="row">' + btn('records', 'Records') + btn('settings', 'Settings') + '</div>' +
         '<p class="mute">' + (CS.touch.active ? 'Drag on the lower left to move. Tap Dash on the right. Weapons fire on their own.'
           : 'Move with WASD, ZQSD or arrows. Dash with Space or Shift. Hold the mouse to aim. Pause with Esc.') + '</p>', 'menu');
       focusMain();
+    },
+
+    characters() {
+      const cards = CS.characters.map(c => {
+        const ok = CS.isUnlocked(c);
+        return '<button class="card" data-act="char:' + c.id + '" style="--rar:' + (ok ? '#8dff3f' : '#9aa398') + '"' + (ok ? '' : ' disabled') + '><img alt="" src="' + CS.sprites.get(c.sprite).toDataURL() + '">' +
+          '<span><strong>' + c.name + '</strong><small>' + (ok ? c.blurb : 'Locked: ' + c.need) + '</small><span>' + c.passive + '</span></span></button>';
+      }).join('');
+      open('Choose your employee', '<div class="cards">' + cards + '</div>' + btn('back', 'Back', 'quiet'), 'wide');
     },
 
     records() {
@@ -82,27 +91,30 @@
       const cards = g.choice.choices.map((u, i) => {
         const r = CS.RARITY[u.rarity], rank = (g.player.upgrades[u.id] || 0) + 1;
         return '<button class="card" data-act="pick:' + i + '" style="--rar:' + r.color + '">' + icon(u.tag) + '<span><strong>' + u.name + '</strong>' +
-          '<small>' + r.name + ', rank ' + rank + ' of ' + u.max + '</small><span>' + u.desc + '</span><em>' + u.flavor + '</em></span></button>';
+          '<small>' + r.name + ', rank ' + rank + ' of ' + u.max + (CS.completesSynergy(g.player, u.id) ? '. Completes ' + CS.completesSynergy(g.player, u.id).name : '') + '</small><span>' + u.desc + '</span><em>' + u.flavor + '</em></span></button>';
       }).join('');
       open(g.choice.chest ? 'Confidential memo' : 'Promoted to level ' + g.player.level, '<div class="cards">' + cards + '</div>' + btn('pick:-1', 'Skip and heal 15%', 'quiet'), 'wide');
     },
 
     pause(g) {
       const owned = Object.entries(g.player.upgrades).map(([id, n]) => CS.upgradeById(id).name + (n > 1 ? ' x' + n : '')).join(', ');
-      open('Unapproved break', '<p>The game is paused. Your debt is not.</p><p class="mute">Upgrades: ' + (owned || 'none yet') + '</p>' +
+      open('Unapproved break', '<p>The game is paused. Your debt is not.</p><p class="mute">Upgrades: ' + (owned || 'none yet') + '</p><p class="mute">Synergies: ' + (CS.synergies.filter(y => g.player.synergies[y.id]).map(y => y.name).join(', ') || 'none yet') + '</p>' +
         btn('resume', 'Resume', 'primary big') + '<div class="row">' + btn('start', 'Restart') + btn('settings', 'Settings') + btn('menu', 'Quit', 'danger') + '</div>');
       focusMain();
     },
 
     showEnd(g) {
       const s = CS.storage.data.stats, r = g.run, record = g.time > s.bestTime;
+      const locked = CS.characters.filter(c => !CS.isUnlocked(c));
       s.runs++; s.kills += r.kills; s.time += g.time; s.coins += r.coins; s.dashes += r.dashes;
       s.bestTime = Math.max(s.bestTime, g.time); s.bestLevel = Math.max(s.bestLevel, g.player.level); s.bestKills = Math.max(s.bestKills, r.kills);
       CS.storage.save();
+      const fresh = locked.filter(CS.isUnlocked).map(c => c.name).join(', ');
       open('Employment terminated', '<p class="warn">Cause of death: ' + (g.killedBy || 'Workplace conditions') + '.</p>' +
         table([['Survived', clock(g.time) + (record ? ' (new record)' : '')], ['Level', g.player.level], ['Kills', r.kills],
           ['Damage dealt', Math.round(r.damage)], ['Damage taken', r.taken], ['Hush money', '$' + r.coins]]) +
-        btn('start', 'Restart shift', 'primary big') + btn('menu', 'Main menu', 'quiet'), 'dead');
+        (fresh ? '<p>New hire unlocked: ' + fresh + '.</p>' : '') +
+        btn('start', 'Restart shift', 'primary big') + btn('chars', 'Change employee') + btn('menu', 'Main menu', 'quiet'), 'dead');
       setTimeout(focusMain, 600);
     },
 
