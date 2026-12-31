@@ -78,3 +78,50 @@ dd{color:var(--tox);text-align:right}
 .card img{width:36px;flex:none;image-rendering:pixelated}
 .card:disabled{opacity:.5;cursor:default;transform:none}
 h3{font-size:13px;color:var(--tox);margin-bottom:-8px}
+#boss{position:fixed;left:50%;transform:translateX(-50%);top:calc(96px + var(--t));width:min(440px,calc(100% - 20px));text-align:center;font-size:12px;pointer-events:none;text-shadow:1px 1px 0 #000}
+#boss div{position:relative;height:12px;background:#000d;box-shadow:0 0 0 1px var(--red)}
+#boss i{display:block;height:100%;background:var(--red)}
+#boss div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 33%,#fff 33% calc(33% + 2px),#0000 0 66%,#fff 66% calc(66% + 2px),#0000 0)}
+.boss #banner{top:calc(140px + var(--t))}.boss #say{top:auto;bottom:170px}
+@media(max-height:500px){#boss{top:calc(62px + var(--t));width:min(300px,50%)}.boss #banner{top:calc(104px + var(--t))}.boss #say{bottom:8px;max-width:45%}}
+
+/* ---------- Phase 4: events ---------- */
+#eventPanel{position:fixed;left:50%;transform:translateX(-50%);top:calc(96px + var(--t));width:min(380px,calc(100% - 20px));pointer-events:none;text-align:center;font-size:13px;background:#121516ee;box-shadow:inset 4px 0 0 var(--vio);padding:8px 14px;z-index:1}
+#eventPanel b{display:block;color:var(--tox)}
+#eventPanel small{display:block;color:var(--mute);font-size:11px}
+#eventPanel p{margin-top:3px}
+#eventPanel ul{list-style:none;color:var(--tox);margin-top:4px}
+#eventPanel.arena{box-shadow:inset 4px 0 0 #ffd84a}
+#eventPanel.risk,#eventPanel.bad{box-shadow:inset 4px 0 0 var(--red),0 0 0 1px var(--red)}
+#eventPanel.risk b,#eventPanel.bad b,#eventPanel.bad ul{color:#ff8b9a}
+#eventPanel.strip{width:min(300px,calc(100% - 20px));padding:5px 12px;font-size:12px}
+#eventPanel .line{display:flex;justify-content:space-between;gap:10px;text-align:left}
+#eventPanel.strip p{margin:0}
+#eventPanel .time{height:4px;background:#000;margin-top:3px}
+#eventPanel .time i{display:block;height:100%;background:var(--tox)}
+.gain{color:var(--tox)}.cost{color:#ff8b9a}
+#mods{position:fixed;left:calc(10px + var(--l));top:calc(172px + var(--t));display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:44%;pointer-events:none;font-size:11px}
+#mods span{background:#121516d9;box-shadow:inset 3px 0 0 var(--red);padding:2px 8px}
+#mods span.good{box-shadow:inset 3px 0 0 var(--tox)}
+.evwin h2{color:var(--vio)}.evwin.risk h2{color:#ff8b9a}.evwin.risk{box-shadow:0 0 0 2px var(--red),0 24px 60px #000c}
+.evname{display:block;font-size:17px;color:var(--tox)}
+.card.choice{--rar:var(--vio)}
+.choice span span{margin-top:4px;font-size:13px}
+.choice small{margin:6px 0 0;color:var(--mute)}
+/* Make room: while an event panel is up, other messages sit lower. */
+.event #banner{top:auto;bottom:calc(150px + var(--b))}
+.event #say,.event.touch #say{top:auto;bottom:calc(215px + var(--b))}
+.boss #eventPanel{top:calc(140px + var(--t))}
+@media(max-height:500px){
+#eventPanel{top:calc(62px + var(--t));width:min(360px,46%);font-size:12px}
+#eventPanel.strip{width:min(260px,40%)}
+#eventPanel.intro p.mute{display:none}
+.boss #eventPanel{top:calc(104px + var(--t))}
+#mods{top:calc(70px + var(--t));max-width:24%}
+.event #banner{top:auto;bottom:calc(8px + var(--b));max-width:42%}
+.event #say,.event.touch #say{bottom:calc(64px + var(--b));max-width:42%}
+.evwin .body{gap:6px;padding:10px 14px}
+.evwin .card{padding:8px 10px;font-size:12px}
+.evwin .choice span span{font-size:12px}
+.evwin .mute{font-size:11px}
+}
