@@ -36,15 +36,15 @@
   CS.ui = {
     openedAt: 0,
     close() { $('overlay').className = ''; $('overlay').innerHTML = ''; if (document.activeElement) document.activeElement.blur(); },
-    reset() { this.close(); for (const id of ['banner', 'say']) $(id).classList.remove('on'); },
+    reset() { this.close(); for (const id of ['banner', 'say']) $(id).classList.remove('on'); this.eventClear(); },
 
     menu() {
-      this.reset(); $('hud').hidden = true;
+      this.reset(); $('hud').hidden = true; $('boss').hidden = true; document.body.classList.remove('boss');
       open('LUNG.OS terminal',
         '<h1>' + pix('CANCER', '#e8ece6') + pix('SPEEDRUN', '#8dff3f') + '</h1>' +
         '<p>Lung Inc. welcomes its newest unpaid asset. Your onboarding is a fight for your life.</p>' +
         btn('chars', 'Start shift', 'primary big') +
-        '<div class="row">' + btn('records', 'Records') + btn('settings', 'Settings') + '</div>' +
+        '<div class="row">' + btn('records', 'Records') + btn('drawer', 'Desk drawer') + btn('settings', 'Settings') + '</div>' +
         '<p class="mute">' + (CS.touch.active ? 'Drag on the lower left to move. Tap Dash on the right. Weapons fire on their own.'
           : 'Move with WASD, ZQSD or arrows. Dash with Space or Shift. Hold the mouse to aim. Pause with Esc.') + '</p>', 'menu');
       focusMain();
@@ -62,8 +62,9 @@
     records() {
       const s = CS.storage.data.stats;
       open('Personnel file', (s.runs ? table([['Shifts worked', s.runs], ['Longest survival', clock(s.bestTime)], ['Best level', s.bestLevel],
-        ['Most kills in a shift', s.bestKills], ['Total kills', s.kills], ['Time on the clock', clock(s.time)], ['Hush money earned', '$' + s.coins], ['Dashes', s.dashes]])
+        ['Most kills in a shift', s.bestKills], ['Total kills', s.kills], ['Time on the clock', clock(s.time)], ['Hush money earned', '$' + s.coins], ['Dashes', s.dashes], ['Events handled', s.events]])
         : '<p>No shifts on record. Finish one and HR will start a file on you.</p>') +
+        '<h3>Achievements</h3><p class="mute">' + (Object.keys(CS.storage.data.achievements).join('<br>') || 'Defeat a boss to earn one.') + '</p>' +
         (CS.storage.available ? '' : '<p class="warn">This browser is blocking saves.</p>') + btn('back', 'Back', 'primary'));
       focusMain();
     },
@@ -75,6 +76,9 @@
     },
 
     hud(g) {
+      const b = g.boss, el = $('boss');
+      el.hidden = !b; document.body.classList.toggle('boss', !!b);
+      if (b) { el.querySelector('b').textContent = b.name + ', phase ' + (b.phase + 1) + ' of 3'; el.querySelector('i').style.width = 100 * Math.max(0, b.hp / b.maxHp) + '%'; }
       const p = g.player, s = p.stats, plan = Math.floor((p.planT || 0) / 20) * 5;
       $('hud').hidden = false;
       $('hud').classList.toggle('low', p.hp < s.maxHp * 0.3);
@@ -85,6 +89,7 @@
       $('timer').textContent = clock(g.time);
       $('stats').textContent = 'Q' + g.quarter() + '  ' + g.run.kills + ' kills  $' + g.run.coins + (s.plan ? '  +' + plan + '%' : '');
       $('dashBtn').style.setProperty('--cd', p.dashCd / s.dashCd);
+      this.eventHud(g);
     },
 
     levelUp(g) {
@@ -111,6 +116,7 @@
       const known = CS.synergies.filter(y => CS.storage.data.stats.synergies[y.id]).map(y => y.name);
       const dmg = Object.entries(g.run.damageBy).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => [x[0], Math.round(x[1])]);
       open('Build file', '<p><b>' + p.char.name + '</b><br>' + p.char.passive + '</p><p><b>' + a.name + '</b><br>' + a.tip + '</p>' +
+        '<h3>Contracts and modifiers</h3>' + list(Object.values(g.ev.mods).map(m => m.label + (m.n > 1 ? ' x' + m.n : '') + (m.t === Infinity ? '' : ' (' + Math.ceil(m.t) + 's)'))) +
         '<h3>Weapon</h3>' + list(weapons) + '<h3>Upgrades</h3>' + list(Object.entries(p.upgrades).map(([id, n]) => CS.upgradeById(id).name + ' x' + n)) +
         '<h3>Active synergies</h3>' + list(CS.synergies.filter(y => p.synergies[y.id]).map(y => y.name + ': ' + y.desc)) +
         '<h3>Discovered, ' + known.length + ' of ' + CS.synergies.length + '</h3>' + list(known) +
@@ -122,13 +128,13 @@
     showEnd(g) {
       const s = CS.storage.data.stats, r = g.run, record = g.time > s.bestTime;
       const locked = CS.characters.filter(c => !CS.isUnlocked(c));
-      s.runs++; s.kills += r.kills; s.time += g.time; s.coins += r.coins; s.dashes += r.dashes;
+      s.runs++; s.kills += r.kills; s.time += g.time; s.coins += r.coins + (r.spent || 0); s.dashes += r.dashes; s.events += r.events;
       s.bestTime = Math.max(s.bestTime, g.time); s.bestLevel = Math.max(s.bestLevel, g.player.level); s.bestKills = Math.max(s.bestKills, r.kills);
       CS.storage.save();
       const fresh = locked.filter(CS.isUnlocked).map(c => c.name).join(', ');
       open('Employment terminated', '<p class="warn">Cause of death: ' + (g.killedBy || 'Workplace conditions') + '.</p>' +
         table([['Survived', clock(g.time) + (record ? ' (new record)' : '')], ['Level', g.player.level], ['Kills', r.kills],
-          ['Damage dealt', Math.round(r.damage)], ['Damage taken', r.taken], ['Hush money', '$' + r.coins]]) +
+          ['Damage dealt', Math.round(r.damage)], ['Damage taken', r.taken], ['Events handled', r.events], ['Hush money', '$' + r.coins]]) +
         (fresh ? '<p>New hire unlocked: ' + fresh + '.</p>' : '') +
         btn('start', 'Restart shift', 'primary big') + btn('chars', 'Change employee') + btn('menu', 'Main menu', 'quiet'), 'dead');
       setTimeout(focusMain, 600);

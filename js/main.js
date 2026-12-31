@@ -49,6 +49,11 @@
       if (m && !e.repeat) g.choose(m[1] - 1);
       return;
     }
+    if (g.state === 'event') {
+      const m = /^(?:Digit|Numpad)([123])$/.exec(c);
+      if (m && !e.repeat && performance.now() - CS.ui.openedAt > 350) CS.events.choose(g, m[1] - 1);
+      return;
+    }
     if (g.state !== 'running' || g.over) return;
     if (/^(Arrow|Space)/.test(c)) e.preventDefault();
     keys.add(c);
@@ -77,6 +82,9 @@
     else if (act === 'resume') setPaused(false);
     else if (act === 'pick') { if (performance.now() - CS.ui.openedAt > 350) main.game.choose(Number(arg)); }
     else if (act === 'build') CS.ui.build(main.game);
+    else if (act === 'ev') { if (performance.now() - CS.ui.openedAt > 350) CS.events.choose(main.game, Number(arg)); }
+    else if (act === 'drawer') CS.ui.drawer();
+    else if (act === 'wear') { CS.storage.data.equipped.hat = arg; CS.storage.save(); CS.ui.drawer(); }
     else if (act === 'records') CS.ui.records();
     else if (act === 'settings') CS.ui.settings();
     else if (act === 'back') { if (paused) CS.ui.pause(main.game); else { main.game = null; CS.ui.menu(); } }

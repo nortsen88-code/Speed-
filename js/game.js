@@ -83,14 +83,15 @@
     direct(dt) {
       const m = this.time / 60;
       const boss = this.enemies.some(e => e.boss);
-      const rate = (1.25 + m * 1.05) * (1 + 0.1 * this.promotion) * (boss ? 0.3 : 1);
-      const cap = Math.min(150, 36 + m * 22);
+      const surge = this.ev ? this.ev.spawnMult : 1, held = this.ev && this.ev.hold;
+      const rate = (1.25 + m * 1.05) * (1 + 0.1 * this.promotion) * (boss ? 0.3 : 1) * surge;
+      const cap = Math.min(150, (36 + m * 22) * Math.max(1, Math.min(1.5, surge)));
       this.spawnAcc += rate * dt;
       while (this.spawnAcc >= 1) {
         this.spawnAcc--;
         if (this.enemies.length < cap) this.spawn(this.pickType());
       }
-      this.waveT -= dt;
+      if (!held) this.waveT -= dt; /* no scheduled meetings during set-piece events */
       if (this.waveT <= 0 && !boss) {
         this.waveT = 32;
         const type = this.time < 35 ? 'intern' : this.pickType();
@@ -102,7 +103,7 @@
         }
         this.banner('TEAM MEETING', CS.enemies.TYPES[type].name + 's have been invited. Attendance is you.');
       }
-      this.managerT -= dt;
+      if (!held) this.managerT -= dt;
       if (this.managerT <= 0 && !boss) { this.managerT = Math.max(28, 55 - m * 4); this.spawn('manager'); }
     }
 
@@ -256,6 +257,7 @@
 
     end(victory) {
       if (this.over) return;
+      if (CS.events) CS.events.abort(this);
       this.over = true; this.victory = victory; this.overT = victory ? 2.2 : 1.4;
       this.state = 'running';
       this.shake(8); this.glitch = victory ? 0.4 : 1.2;
@@ -398,6 +400,7 @@
 
       ctx.save(); ctx.translate(-cx, -cy);
       if (CS.bosses) CS.bosses.drawTop(ctx, this);
+      if (CS.events) CS.events.drawTop(ctx, this);
       for (const t of this.texts) { ctx.globalAlpha = Math.min(1, t.t * 3); CS.pixelText(ctx, t.str, t.x, t.y, t.color); }
       ctx.globalAlpha = 1;
       ctx.restore();
@@ -406,6 +409,7 @@
       const marks = [];
       for (const e of this.enemies) if ((e.elite || e.boss) && !e.ally) marks.push([e.x, e.y, e.boss ? '#ff3b5c' : '#ff8a2a']);
       for (const q of this.pickups) if (q.type === 'chest') marks.push([q.x, q.y, '#ffd84a']);
+      if (CS.events) CS.events.marks(this, marks);
       for (const [x, y, c] of marks) {
         const sx = x - cx, sy = y - cy;
         if (sx > 0 && sx < vw && sy > 0 && sy < vh) continue;

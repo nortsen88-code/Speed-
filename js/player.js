@@ -40,6 +40,7 @@
         for (let i = 0; i < this.upgrades[id]; i++) u.apply(s);
       }
       if (CS.applySynergyStats) CS.applySynergyStats(this, s);
+      if (CS.events) CS.events.applyStats(this.game, s);
       s.armor = Math.min(0.6, s.armor);
       s.dodge = Math.min(0.5, s.dodge);
       const oldMax = this.stats ? this.stats.maxHp : s.maxHp;
@@ -133,7 +134,7 @@
         if (CS.onShieldBreak) CS.onShieldBreak(g);
         return false;
       }
-      const dealt = Math.max(1, Math.round(amount * (1 - s.armor)));
+      const dealt = Math.max(1, Math.round(amount * (1 - s.armor) * (g.ev ? g.ev.hurtMult : 1)));
       this.hp -= dealt;
       this.invuln = 0.65; this.hurt = 0.3;
       g.run.taken += dealt;
