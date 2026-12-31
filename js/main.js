@@ -4,10 +4,12 @@
   const keys = new Set();
   let mouse = null, scale = 2, vw = 640, vh = 360, last = 0, paused = false;
   const main = CS.main = { game: null };
+  const backdrop = new CS.Game({ seed: 7 });
 
   function resize() {
-    const w = innerWidth, h = innerHeight;
-    scale = Math.max(1, Math.min(w / 260, Math.max(w / 520, h / 380)));
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    /* Phones: fit 240 world pixels across the short side. Larger screens keep the desktop framing. */
+    scale = Math.min(w, h) < 600 ? Math.max(1, Math.min(w, h) / 240) : Math.max(1, Math.min(w / 260, Math.max(w / 520, h / 380)));
     vw = canvas.width = Math.ceil(w / scale);
     vh = canvas.height = Math.ceil(h / scale);
   }
@@ -29,9 +31,10 @@
   /* e.code is positional, so WASD also covers ZQSD on AZERTY keyboards. */
   function input() {
     const g = main.game;
+    const t = CS.touch;
     return {
-      x: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
-      y: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
+      x: t.x || axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
+      y: t.y || axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
       aim: mouse && g.cam ? { x: mouse.x / scale + g.cam.x, y: mouse.y / scale + g.cam.y } : null
     };
   }
@@ -51,11 +54,14 @@
     if ((c === 'Space' || c.startsWith('Shift')) && !e.repeat) { const i = input(); g.player.dash(i.x, i.y); }
   });
   addEventListener('keyup', e => keys.delete(e.code));
-  canvas.addEventListener('pointerdown', e => { mouse = { x: e.clientX, y: e.clientY }; });
-  addEventListener('pointermove', e => { if (mouse) mouse = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointermove', e => { if (mouse && e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; });
   addEventListener('pointerup', () => { mouse = null; });
   addEventListener('blur', () => { keys.clear(); mouse = null; setPaused(true); });
   addEventListener('resize', resize);
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+  CS.touch.init(() => { const g = main.game; if (g && g.state === 'running' && !g.over) { const i = input(); g.player.dash(i.x, i.y); } });
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -66,10 +72,13 @@
     else if (act === 'menu') { main.game = null; paused = false; CS.ui.menu(); }
     else if (act === 'pause') setPaused(true);
     else if (act === 'resume') setPaused(false);
-    else if (act === 'pick') main.game.choose(Number(arg));
+    else if (act === 'pick') { if (performance.now() - CS.ui.openedAt > 350) main.game.choose(Number(arg)); }
+    else if (act === 'records') CS.ui.records();
+    else if (act === 'settings') CS.ui.settings();
+    else if (act === 'back') { if (paused) CS.ui.pause(main.game); else CS.ui.menu(); }
     else if (act === 'set') {
       const o = CS.storage.data.settings;
-      o[arg] = !o[arg]; CS.storage.save(); applySettings(); CS.ui.menu();
+      o[arg] = !o[arg]; CS.storage.save(); applySettings(); CS.ui.settings();
     }
   });
 
@@ -77,11 +86,13 @@
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const g = main.game;
+    CS.touch.sync(!!g && g.state === 'running' && !g.over);
     if (g) {
+      g.viewPad = CS.touch.active ? 60 : 0;
       g.update(dt, input());
       g.render(ctx, vw, vh);
       CS.ui.hud(g);
-    } else { ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, vw, vh); }
+    } else backdrop.render(ctx, vw, vh); /* the office, idle behind the menus */
     requestAnimationFrame(frame);
   }
 

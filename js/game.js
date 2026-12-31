@@ -338,7 +338,7 @@
       if (!this.floor) this.makeFloor();
       const p = this.player;
       let cx = this.W <= vw ? (this.W - vw) / 2 : CS.clamp(p.x - vw / 2, 0, this.W - vw);
-      let cy = this.H <= vh ? (this.H - vh) / 2 : CS.clamp(p.y - vh / 2, -40, this.H - vh + 40);
+      let cy = this.H <= vh ? (this.H - vh) / 2 : CS.clamp(p.y - vh / 2, -40 - (this.viewPad || 0), this.H - vh + 40 + (this.viewPad || 0));
       if (this.shakeAmt > 0) { cx += (Math.random() - 0.5) * this.shakeAmt; cy += (Math.random() - 0.5) * this.shakeAmt; }
       cx = Math.round(cx); cy = Math.round(cy);
       this.cam = { x: cx, y: cy };
